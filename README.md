@@ -15,7 +15,7 @@ The step-by-step report (what was done at each step, the commands, the results a
 | --- | --- |
 | `requirements-pinned.txt` | Exact environment (SDK 3.5.0, Holoscan 3.11, holoscan-cli 4.2, torch 2.6, MONAI 1.5) |
 | `scripts/check_env.sh` | Pre-lab environment check (slide 09); output in `logs/check_env_cloud.log` |
-| `lab1_simple_imaging/app/` | Simple Imaging App. Tag `lab1-baseline` = official code; `main` = modified |
+| `lab1_simple_imaging/app/` | Simple Imaging App. Branch `lab1-baseline` = official code; `main` = modified |
 | `lab1_simple_imaging/results/` | Baseline and modified outputs, per-stage images, comparison figure, `git diff` |
 | `lab1_simple_imaging/tests/` | Unit and integration tests (pytest) |
 | `lab2_mednist/official/` | Official 2-operator MedNIST example (unchanged) |
@@ -36,7 +36,7 @@ pip install -r requirements-pinned.txt
 # Lab 1 (Checkpoints 1-2)
 export HOLOSCAN_INPUT_PATH=lab1_simple_imaging/app/input HOLOSCAN_OUTPUT_PATH=out_lab1
 python lab1_simple_imaging/app/app.py
-git diff lab1-baseline -- lab1_simple_imaging/app      # the modification
+git diff origin/lab1-baseline -- lab1_simple_imaging/app   # the modification
 
 # Lab 2 (Checkpoints 3-4)
 export HOLOSCAN_INPUT_PATH=lab2_mednist/input/sample.jpeg \
