@@ -1,0 +1,21 @@
+{
+  "image": "lowconf_correct_Hand_006610.jpeg",
+  "prediction": "Hand",
+  "confidence": 0.421431,
+  "probabilities": {
+    "AbdomenCT": 0.007104,
+    "BreastMRI": 0.392118,
+    "CXR": 0.062792,
+    "ChestCT": 0.097041,
+    "Hand": 0.421431,
+    "HeadCT": 0.019514
+  },
+  "model_version": "1.0",
+  "model_sha256": "693bf21f00b4412517811607d9dd9c8158f8cda26d90401b21649176ab0cb2c0",
+  "device": "cpu",
+  "inference_time_ms": 24.819,
+  "confidence_threshold": 0.9,
+  "review_required": true,
+  "schema_version": "1.0",
+  "timestamp_utc": "2026-12-07T09:54:46+00:00"
+}

@@ -1,0 +1,6 @@
+monai>=1.2.0
+torch>=2.0
+Pillow>=8.4.0
+pydicom>=2.3.0
+highdicom>=0.18.2
+setuptools>=59.5.0,<81 # for pkg_resources

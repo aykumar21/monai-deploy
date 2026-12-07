@@ -1,0 +1,243 @@
+{
+  "schema_version": "1.0",
+  "app": {
+    "name": "mednist_classifier_4op",
+    "version": "2.0.0"
+  },
+  "model_sha256": "693bf21f00b4412517811607d9dd9c8158f8cda26d90401b21649176ab0cb2c0",
+  "n_images": 11,
+  "n_review_required": 2,
+  "results": [
+    {
+      "image": "blend_CXR_Hand.jpeg",
+      "prediction": "Hand",
+      "confidence": 0.961082,
+      "probabilities": {
+        "AbdomenCT": 0.002811,
+        "BreastMRI": 0.000566,
+        "CXR": 0.031107,
+        "ChestCT": 0.002266,
+        "Hand": 0.961082,
+        "HeadCT": 0.002169
+      },
+      "model_version": "1.0",
+      "model_sha256": "693bf21f00b4412517811607d9dd9c8158f8cda26d90401b21649176ab0cb2c0",
+      "device": "cpu",
+      "inference_time_ms": 27.299,
+      "confidence_threshold": 0.9,
+      "review_required": false,
+      "schema_version": "1.0",
+      "timestamp_utc": "2026-12-07T09:54:46+00:00"
+    },
+    {
+      "image": "blend_ChestCT_AbdomenCT.jpeg",
+      "prediction": "AbdomenCT",
+      "confidence": 0.999883,
+      "probabilities": {
+        "AbdomenCT": 0.999883,
+        "BreastMRI": 1e-05,
+        "CXR": 2e-05,
+        "ChestCT": 4.9e-05,
+        "Hand": 2.1e-05,
+        "HeadCT": 1.7e-05
+      },
+      "model_version": "1.0",
+      "model_sha256": "693bf21f00b4412517811607d9dd9c8158f8cda26d90401b21649176ab0cb2c0",
+      "device": "cpu",
+      "inference_time_ms": 25.084,
+      "confidence_threshold": 0.9,
+      "review_required": false,
+      "schema_version": "1.0",
+      "timestamp_utc": "2026-12-07T09:54:46+00:00"
+    },
+    {
+      "image": "lowconf_correct_Hand_006610.jpeg",
+      "prediction": "Hand",
+      "confidence": 0.421431,
+      "probabilities": {
+        "AbdomenCT": 0.007104,
+        "BreastMRI": 0.392118,
+        "CXR": 0.062792,
+        "ChestCT": 0.097041,
+        "Hand": 0.421431,
+        "HeadCT": 0.019514
+      },
+      "model_version": "1.0",
+      "model_sha256": "693bf21f00b4412517811607d9dd9c8158f8cda26d90401b21649176ab0cb2c0",
+      "device": "cpu",
+      "inference_time_ms": 24.819,
+      "confidence_threshold": 0.9,
+      "review_required": true,
+      "schema_version": "1.0",
+      "timestamp_utc": "2026-12-07T09:54:46+00:00"
+    },
+    {
+      "image": "lowconf_misclassified_AbdomenCT_004344.jpeg",
+      "prediction": "ChestCT",
+      "confidence": 0.384499,
+      "probabilities": {
+        "AbdomenCT": 0.261477,
+        "BreastMRI": 0.013854,
+        "CXR": 0.00842,
+        "ChestCT": 0.384499,
+        "Hand": 0.029835,
+        "HeadCT": 0.301915
+      },
+      "model_version": "1.0",
+      "model_sha256": "693bf21f00b4412517811607d9dd9c8158f8cda26d90401b21649176ab0cb2c0",
+      "device": "cpu",
+      "inference_time_ms": 24.318,
+      "confidence_threshold": 0.9,
+      "review_required": true,
+      "schema_version": "1.0",
+      "timestamp_utc": "2026-12-07T09:54:46+00:00"
+    },
+    {
+      "image": "ood_brain_mr.jpeg",
+      "prediction": "AbdomenCT",
+      "confidence": 0.983108,
+      "probabilities": {
+        "AbdomenCT": 0.983108,
+        "BreastMRI": 0.004007,
+        "CXR": 0.002388,
+        "ChestCT": 0.004686,
+        "Hand": 0.003196,
+        "HeadCT": 0.002615
+      },
+      "model_version": "1.0",
+      "model_sha256": "693bf21f00b4412517811607d9dd9c8158f8cda26d90401b21649176ab0cb2c0",
+      "device": "cpu",
+      "inference_time_ms": 31.849,
+      "confidence_threshold": 0.9,
+      "review_required": false,
+      "schema_version": "1.0",
+      "timestamp_utc": "2026-12-07T09:54:46+00:00"
+    },
+    {
+      "image": "test_AbdomenCT_009770.jpeg",
+      "prediction": "AbdomenCT",
+      "confidence": 0.999626,
+      "probabilities": {
+        "AbdomenCT": 0.999626,
+        "BreastMRI": 3.4e-05,
+        "CXR": 7.4e-05,
+        "ChestCT": 0.000122,
+        "Hand": 8.2e-05,
+        "HeadCT": 6.2e-05
+      },
+      "model_version": "1.0",
+      "model_sha256": "693bf21f00b4412517811607d9dd9c8158f8cda26d90401b21649176ab0cb2c0",
+      "device": "cpu",
+      "inference_time_ms": 25.976,
+      "confidence_threshold": 0.9,
+      "review_required": false,
+      "schema_version": "1.0",
+      "timestamp_utc": "2026-12-07T09:54:46+00:00"
+    },
+    {
+      "image": "test_BreastMRI_003219.jpeg",
+      "prediction": "BreastMRI",
+      "confidence": 0.999579,
+      "probabilities": {
+        "AbdomenCT": 8.2e-05,
+        "BreastMRI": 0.999579,
+        "CXR": 0.000105,
+        "ChestCT": 6.6e-05,
+        "Hand": 0.000107,
+        "HeadCT": 6.1e-05
+      },
+      "model_version": "1.0",
+      "model_sha256": "693bf21f00b4412517811607d9dd9c8158f8cda26d90401b21649176ab0cb2c0",
+      "device": "cpu",
+      "inference_time_ms": 28.933,
+      "confidence_threshold": 0.9,
+      "review_required": false,
+      "schema_version": "1.0",
+      "timestamp_utc": "2026-12-07T09:54:46+00:00"
+    },
+    {
+      "image": "test_CXR_007010.jpeg",
+      "prediction": "CXR",
+      "confidence": 0.999632,
+      "probabilities": {
+        "AbdomenCT": 4.5e-05,
+        "BreastMRI": 6.6e-05,
+        "CXR": 0.999632,
+        "ChestCT": 7.7e-05,
+        "Hand": 8.8e-05,
+        "HeadCT": 9.1e-05
+      },
+      "model_version": "1.0",
+      "model_sha256": "693bf21f00b4412517811607d9dd9c8158f8cda26d90401b21649176ab0cb2c0",
+      "device": "cpu",
+      "inference_time_ms": 29.219,
+      "confidence_threshold": 0.9,
+      "review_required": false,
+      "schema_version": "1.0",
+      "timestamp_utc": "2026-12-07T09:54:46+00:00"
+    },
+    {
+      "image": "test_ChestCT_006057.jpeg",
+      "prediction": "ChestCT",
+      "confidence": 0.996445,
+      "probabilities": {
+        "AbdomenCT": 0.00135,
+        "BreastMRI": 0.000964,
+        "CXR": 0.000298,
+        "ChestCT": 0.996445,
+        "Hand": 0.000335,
+        "HeadCT": 0.000609
+      },
+      "model_version": "1.0",
+      "model_sha256": "693bf21f00b4412517811607d9dd9c8158f8cda26d90401b21649176ab0cb2c0",
+      "device": "cpu",
+      "inference_time_ms": 28.029,
+      "confidence_threshold": 0.9,
+      "review_required": false,
+      "schema_version": "1.0",
+      "timestamp_utc": "2026-12-07T09:54:46+00:00"
+    },
+    {
+      "image": "test_Hand_009975.jpeg",
+      "prediction": "Hand",
+      "confidence": 0.999267,
+      "probabilities": {
+        "AbdomenCT": 6.2e-05,
+        "BreastMRI": 0.000178,
+        "CXR": 0.000178,
+        "ChestCT": 0.000182,
+        "Hand": 0.999267,
+        "HeadCT": 0.000134
+      },
+      "model_version": "1.0",
+      "model_sha256": "693bf21f00b4412517811607d9dd9c8158f8cda26d90401b21649176ab0cb2c0",
+      "device": "cpu",
+      "inference_time_ms": 28.312,
+      "confidence_threshold": 0.9,
+      "review_required": false,
+      "schema_version": "1.0",
+      "timestamp_utc": "2026-12-07T09:54:46+00:00"
+    },
+    {
+      "image": "test_HeadCT_004964.jpeg",
+      "prediction": "HeadCT",
+      "confidence": 0.99956,
+      "probabilities": {
+        "AbdomenCT": 0.000171,
+        "BreastMRI": 3.4e-05,
+        "CXR": 4.8e-05,
+        "ChestCT": 2.5e-05,
+        "Hand": 0.000163,
+        "HeadCT": 0.99956
+      },
+      "model_version": "1.0",
+      "model_sha256": "693bf21f00b4412517811607d9dd9c8158f8cda26d90401b21649176ab0cb2c0",
+      "device": "cpu",
+      "inference_time_ms": 28.066,
+      "confidence_threshold": 0.9,
+      "review_required": false,
+      "schema_version": "1.0",
+      "timestamp_utc": "2026-12-07T09:54:46+00:00"
+    }
+  ]
+}

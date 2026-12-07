@@ -1,0 +1,21 @@
+{
+  "image": "ood_brain_mr.jpeg",
+  "prediction": "AbdomenCT",
+  "confidence": 0.983108,
+  "probabilities": {
+    "AbdomenCT": 0.983108,
+    "BreastMRI": 0.004007,
+    "CXR": 0.002388,
+    "ChestCT": 0.004686,
+    "Hand": 0.003196,
+    "HeadCT": 0.002615
+  },
+  "model_version": "1.0",
+  "model_sha256": "693bf21f00b4412517811607d9dd9c8158f8cda26d90401b21649176ab0cb2c0",
+  "device": "cpu",
+  "inference_time_ms": 31.849,
+  "confidence_threshold": 0.9,
+  "review_required": false,
+  "schema_version": "1.0",
+  "timestamp_utc": "2026-12-07T09:54:46+00:00"
+}

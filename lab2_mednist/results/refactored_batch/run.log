@@ -1,0 +1,72 @@
+[info] [fragment.cpp:1116] Loading extensions from configs...
+[2026-12-07 17:54:45,552] [INFO] (root) - Parsed args: Namespace(log_level=None, input=None, output=None, model=None, workdir=None, triton_server_netloc=None, argv=['app/app.py'])
+[2026-12-07 17:54:45,555] [INFO] (root) - AppContext object: AppContext(input_path=input_batch, output_path=results/refactored_batch, model_path=models/model/classifier.zip, workdir=), triton_server_netloc=
+[2026-12-07 17:54:45,556] [INFO] (root) - input=input_batch (11 image(s)) model=models/model/classifier.zip output=results/refactored_batch threshold=0.9
+[2026-12-07 17:54:46,296] [INFO] (mednist_ops.inference_operator.MedNISTInferenceOperator) - model /home/claude/monai-deploy-assignment/lab2_mednist/models/model/classifier.zip via app_context.models, sha256=693bf21f00b4, device=cpu
+[info] [gxf_executor.cpp:433] Creating context
+[warning] [gxf_cuda.cpp:45] CUDA Runtime call cudaGetDeviceCount(&gpu_count) in line 45 of file /workspace/holoscan-sdk/src/core/gxf/gxf_cuda.cpp failed with 'CUDA driver version is insufficient for CUDA runtime version' (35).
+[warning] [gxf_cuda.cpp:45] Initializing CudaObjectHandler with support for CPU data only
+[info] [gxf_executor.cpp:2459] Activating Graph...
+[info] [gxf_executor.cpp:2600] Running Graph...
+[info] [gxf_executor.cpp:2602] Waiting for completion...
+[info] [greedy_scheduler.cpp:191] Scheduling 5 entities
+[2026-12-07 17:54:46,303] [INFO] (mednist_ops.loader_operator.ImageLoaderOperator) - loaded blend_CXR_Hand.jpeg shape=(64, 64) dtype=uint8 (1/11)
+[2026-12-07 17:54:46,334] [INFO] (mednist_ops.inference_operator.MedNISTInferenceOperator) - blend_CXR_Hand.jpeg: Hand (0.9611)
+[2026-12-07 17:54:46,336] [INFO] (mednist_ops.result_writer_operator.ResultWriterOperator) - wrote results/refactored_batch/results/blend_CXR_Hand.json (review_required=False)
+[2026-12-07 17:54:46,340] [INFO] (root) - Finished writing DICOM instance to file results/refactored_batch/dicom_sr/1.2.826.0.1.3680043.8.498.59501532348858892844782416998883036043.dcm
+[2026-12-07 17:54:46,340] [INFO] (monai.deploy.operators.dicom_text_sr_writer_operator.DICOMTextSRWriterOperator) - DICOM SOP instance saved in results/refactored_batch/dicom_sr/1.2.826.0.1.3680043.8.498.59501532348858892844782416998883036043.dcm
+[2026-12-07 17:54:46,341] [INFO] (mednist_ops.loader_operator.ImageLoaderOperator) - loaded blend_ChestCT_AbdomenCT.jpeg shape=(64, 64) dtype=uint8 (2/11)
+[2026-12-07 17:54:46,368] [INFO] (mednist_ops.inference_operator.MedNISTInferenceOperator) - blend_ChestCT_AbdomenCT.jpeg: AbdomenCT (0.9999)
+[2026-12-07 17:54:46,369] [INFO] (mednist_ops.result_writer_operator.ResultWriterOperator) - wrote results/refactored_batch/results/blend_ChestCT_AbdomenCT.json (review_required=False)
+[2026-12-07 17:54:46,373] [INFO] (root) - Finished writing DICOM instance to file results/refactored_batch/dicom_sr/1.2.826.0.1.3680043.8.498.2840406844698696334277722008300826034.dcm
+[2026-12-07 17:54:46,374] [INFO] (monai.deploy.operators.dicom_text_sr_writer_operator.DICOMTextSRWriterOperator) - DICOM SOP instance saved in results/refactored_batch/dicom_sr/1.2.826.0.1.3680043.8.498.2840406844698696334277722008300826034.dcm
+[2026-12-07 17:54:46,374] [INFO] (mednist_ops.loader_operator.ImageLoaderOperator) - loaded lowconf_correct_Hand_006610.jpeg shape=(64, 64) dtype=uint8 (3/11)
+[2026-12-07 17:54:46,401] [INFO] (mednist_ops.inference_operator.MedNISTInferenceOperator) - lowconf_correct_Hand_006610.jpeg: Hand (0.4214)
+[2026-12-07 17:54:46,403] [INFO] (mednist_ops.result_writer_operator.ResultWriterOperator) - wrote results/refactored_batch/results/lowconf_correct_Hand_006610.json (review_required=True)
+[2026-12-07 17:54:46,407] [INFO] (root) - Finished writing DICOM instance to file results/refactored_batch/dicom_sr/1.2.826.0.1.3680043.8.498.75408635534538770982656208325337891269.dcm
+[2026-12-07 17:54:46,408] [INFO] (monai.deploy.operators.dicom_text_sr_writer_operator.DICOMTextSRWriterOperator) - DICOM SOP instance saved in results/refactored_batch/dicom_sr/1.2.826.0.1.3680043.8.498.75408635534538770982656208325337891269.dcm
+[2026-12-07 17:54:46,408] [INFO] (mednist_ops.loader_operator.ImageLoaderOperator) - loaded lowconf_misclassified_AbdomenCT_004344.jpeg shape=(64, 64) dtype=uint8 (4/11)
+[2026-12-07 17:54:46,435] [INFO] (mednist_ops.inference_operator.MedNISTInferenceOperator) - lowconf_misclassified_AbdomenCT_004344.jpeg: ChestCT (0.3845)
+[2026-12-07 17:54:46,437] [INFO] (mednist_ops.result_writer_operator.ResultWriterOperator) - wrote results/refactored_batch/results/lowconf_misclassified_AbdomenCT_004344.json (review_required=True)
+[2026-12-07 17:54:46,441] [INFO] (root) - Finished writing DICOM instance to file results/refactored_batch/dicom_sr/1.2.826.0.1.3680043.8.498.57144283986707250934886344135780028719.dcm
+[2026-12-07 17:54:46,441] [INFO] (monai.deploy.operators.dicom_text_sr_writer_operator.DICOMTextSRWriterOperator) - DICOM SOP instance saved in results/refactored_batch/dicom_sr/1.2.826.0.1.3680043.8.498.57144283986707250934886344135780028719.dcm
+[2026-12-07 17:54:46,442] [INFO] (mednist_ops.loader_operator.ImageLoaderOperator) - loaded ood_brain_mr.jpeg shape=(64, 64) dtype=uint8 (5/11)
+[2026-12-07 17:54:46,476] [INFO] (mednist_ops.inference_operator.MedNISTInferenceOperator) - ood_brain_mr.jpeg: AbdomenCT (0.9831)
+[2026-12-07 17:54:46,477] [INFO] (mednist_ops.result_writer_operator.ResultWriterOperator) - wrote results/refactored_batch/results/ood_brain_mr.json (review_required=False)
+[2026-12-07 17:54:46,481] [INFO] (root) - Finished writing DICOM instance to file results/refactored_batch/dicom_sr/1.2.826.0.1.3680043.8.498.77269841369061014968224111278343587726.dcm
+[2026-12-07 17:54:46,481] [INFO] (monai.deploy.operators.dicom_text_sr_writer_operator.DICOMTextSRWriterOperator) - DICOM SOP instance saved in results/refactored_batch/dicom_sr/1.2.826.0.1.3680043.8.498.77269841369061014968224111278343587726.dcm
+[2026-12-07 17:54:46,482] [INFO] (mednist_ops.loader_operator.ImageLoaderOperator) - loaded test_AbdomenCT_009770.jpeg shape=(64, 64) dtype=uint8 (6/11)
+[2026-12-07 17:54:46,510] [INFO] (mednist_ops.inference_operator.MedNISTInferenceOperator) - test_AbdomenCT_009770.jpeg: AbdomenCT (0.9996)
+[2026-12-07 17:54:46,511] [INFO] (mednist_ops.result_writer_operator.ResultWriterOperator) - wrote results/refactored_batch/results/test_AbdomenCT_009770.json (review_required=False)
+[2026-12-07 17:54:46,515] [INFO] (root) - Finished writing DICOM instance to file results/refactored_batch/dicom_sr/1.2.826.0.1.3680043.8.498.87202345127319927435855553698284533543.dcm
+[2026-12-07 17:54:46,515] [INFO] (monai.deploy.operators.dicom_text_sr_writer_operator.DICOMTextSRWriterOperator) - DICOM SOP instance saved in results/refactored_batch/dicom_sr/1.2.826.0.1.3680043.8.498.87202345127319927435855553698284533543.dcm
+[2026-12-07 17:54:46,516] [INFO] (mednist_ops.loader_operator.ImageLoaderOperator) - loaded test_BreastMRI_003219.jpeg shape=(64, 64) dtype=uint8 (7/11)
+[2026-12-07 17:54:46,547] [INFO] (mednist_ops.inference_operator.MedNISTInferenceOperator) - test_BreastMRI_003219.jpeg: BreastMRI (0.9996)
+[2026-12-07 17:54:46,549] [INFO] (mednist_ops.result_writer_operator.ResultWriterOperator) - wrote results/refactored_batch/results/test_BreastMRI_003219.json (review_required=False)
+[2026-12-07 17:54:46,552] [INFO] (root) - Finished writing DICOM instance to file results/refactored_batch/dicom_sr/1.2.826.0.1.3680043.8.498.95178838919564412453731738622216068738.dcm
+[2026-12-07 17:54:46,553] [INFO] (monai.deploy.operators.dicom_text_sr_writer_operator.DICOMTextSRWriterOperator) - DICOM SOP instance saved in results/refactored_batch/dicom_sr/1.2.826.0.1.3680043.8.498.95178838919564412453731738622216068738.dcm
+[2026-12-07 17:54:46,553] [INFO] (mednist_ops.loader_operator.ImageLoaderOperator) - loaded test_CXR_007010.jpeg shape=(64, 64) dtype=uint8 (8/11)
+[2026-12-07 17:54:46,584] [INFO] (mednist_ops.inference_operator.MedNISTInferenceOperator) - test_CXR_007010.jpeg: CXR (0.9996)
+[2026-12-07 17:54:46,587] [INFO] (mednist_ops.result_writer_operator.ResultWriterOperator) - wrote results/refactored_batch/results/test_CXR_007010.json (review_required=False)
+[2026-12-07 17:54:46,590] [INFO] (root) - Finished writing DICOM instance to file results/refactored_batch/dicom_sr/1.2.826.0.1.3680043.8.498.84755765755990338558264720674159466652.dcm
+[2026-12-07 17:54:46,591] [INFO] (monai.deploy.operators.dicom_text_sr_writer_operator.DICOMTextSRWriterOperator) - DICOM SOP instance saved in results/refactored_batch/dicom_sr/1.2.826.0.1.3680043.8.498.84755765755990338558264720674159466652.dcm
+[2026-12-07 17:54:46,591] [INFO] (mednist_ops.loader_operator.ImageLoaderOperator) - loaded test_ChestCT_006057.jpeg shape=(64, 64) dtype=uint8 (9/11)
+[2026-12-07 17:54:46,621] [INFO] (mednist_ops.inference_operator.MedNISTInferenceOperator) - test_ChestCT_006057.jpeg: ChestCT (0.9964)
+[2026-12-07 17:54:46,623] [INFO] (mednist_ops.result_writer_operator.ResultWriterOperator) - wrote results/refactored_batch/results/test_ChestCT_006057.json (review_required=False)
+[2026-12-07 17:54:46,627] [INFO] (root) - Finished writing DICOM instance to file results/refactored_batch/dicom_sr/1.2.826.0.1.3680043.8.498.67173681243448729882532854721785932756.dcm
+[2026-12-07 17:54:46,627] [INFO] (monai.deploy.operators.dicom_text_sr_writer_operator.DICOMTextSRWriterOperator) - DICOM SOP instance saved in results/refactored_batch/dicom_sr/1.2.826.0.1.3680043.8.498.67173681243448729882532854721785932756.dcm
+[2026-12-07 17:54:46,628] [INFO] (mednist_ops.loader_operator.ImageLoaderOperator) - loaded test_Hand_009975.jpeg shape=(64, 64) dtype=uint8 (10/11)
+[2026-12-07 17:54:46,658] [INFO] (mednist_ops.inference_operator.MedNISTInferenceOperator) - test_Hand_009975.jpeg: Hand (0.9993)
+[2026-12-07 17:54:46,659] [INFO] (mednist_ops.result_writer_operator.ResultWriterOperator) - wrote results/refactored_batch/results/test_Hand_009975.json (review_required=False)
+[2026-12-07 17:54:46,663] [INFO] (root) - Finished writing DICOM instance to file results/refactored_batch/dicom_sr/1.2.826.0.1.3680043.8.498.26193222325274313799988305464392748305.dcm
+[2026-12-07 17:54:46,663] [INFO] (monai.deploy.operators.dicom_text_sr_writer_operator.DICOMTextSRWriterOperator) - DICOM SOP instance saved in results/refactored_batch/dicom_sr/1.2.826.0.1.3680043.8.498.26193222325274313799988305464392748305.dcm
+[2026-12-07 17:54:46,663] [INFO] (mednist_ops.loader_operator.ImageLoaderOperator) - loaded test_HeadCT_004964.jpeg shape=(64, 64) dtype=uint8 (11/11)
+[2026-12-07 17:54:46,693] [INFO] (mednist_ops.inference_operator.MedNISTInferenceOperator) - test_HeadCT_004964.jpeg: HeadCT (0.9996)
+[2026-12-07 17:54:46,695] [INFO] (mednist_ops.result_writer_operator.ResultWriterOperator) - wrote results/refactored_batch/results/test_HeadCT_004964.json (review_required=False)
+[2026-12-07 17:54:46,697] [INFO] (root) - Finished writing DICOM instance to file results/refactored_batch/dicom_sr/1.2.826.0.1.3680043.8.498.55758862693677113294545832644252379606.dcm
+[2026-12-07 17:54:46,698] [INFO] (monai.deploy.operators.dicom_text_sr_writer_operator.DICOMTextSRWriterOperator) - DICOM SOP instance saved in results/refactored_batch/dicom_sr/1.2.826.0.1.3680043.8.498.55758862693677113294545832644252379606.dcm
+[info] [greedy_scheduler.cpp:405] Scheduler stopped: Some entities are waiting for execution, but there are no periodic or async entities to get out of the deadlock.
+[info] [greedy_scheduler.cpp:435] Scheduler finished.
+[info] [gxf_executor.cpp:2609] Deactivating Graph...
+[info] [gxf_executor.cpp:2618] Graph execution finished.
+[info] [gxf_executor.cpp:468] Destroying context

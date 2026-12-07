@@ -1,0 +1,9 @@
+{
+  "note": "Reproduced model on the full held-out test split, training-layout preprocessing, threshold 0.9",
+  "n_test_images": 5895,
+  "n_misclassified": 14,
+  "n_review_required": 53,
+  "n_misclassified_and_flagged": 11,
+  "fraction_flagged": 0.009,
+  "recall_of_errors": 0.786
+}
