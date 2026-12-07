@@ -1,0 +1,17 @@
+epoch 1 step 0 loss 1.7935 t=9s
+epoch 1 step 100 loss 0.2528 t=124s
+epoch 1 step 200 loss 0.0441 t=243s
+epoch 1 step 300 loss 0.0208 t=358s
+epoch 1 step 400 loss 0.0160 t=474s
+epoch 1 step 500 loss 0.0109 t=592s
+epoch 1 step 600 loss 0.0122 t=707s
+epoch 1 step 700 loss 0.0158 t=823s
+== epoch 1: train_loss=0.0536 val_acc=0.9978
+== test_acc=0.9976
+[[ 992    0    0    2    0    6]
+ [   0  895    0    0    0    0]
+ [   0    0  999    0    1    0]
+ [   0    0    0 1000    0    0]
+ [   0    0    1    0  997    2]
+ [   1    0    0    0    1  998]]
+saved /home/claude/model_out/classifier.zip

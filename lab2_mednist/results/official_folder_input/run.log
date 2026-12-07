@@ -1,0 +1,18 @@
+[info] [fragment.cpp:1116] Loading extensions from configs...
+[2026-12-07 17:51:03,146] [INFO] (root) - Parsed args: Namespace(log_level=None, input=None, output=None, model=None, workdir=None, triton_server_netloc=None, argv=['official/mednist_classifier_monaideploy.py'])
+[2026-12-07 17:51:03,150] [INFO] (root) - AppContext object: AppContext(input_path=input_batch, output_path=results/official_folder_input, model_path=models/model/classifier.zip, workdir=), triton_server_netloc=
+[info] [gxf_executor.cpp:433] Creating context
+[warning] [gxf_cuda.cpp:45] CUDA Runtime call cudaGetDeviceCount(&gpu_count) in line 45 of file /workspace/holoscan-sdk/src/core/gxf/gxf_cuda.cpp failed with 'CUDA driver version is insufficient for CUDA runtime version' (35).
+[warning] [gxf_cuda.cpp:45] Initializing CudaObjectHandler with support for CPU data only
+[info] [gxf_executor.cpp:2459] Activating Graph...
+[info] [gxf_executor.cpp:2600] Running Graph...
+[info] [gxf_executor.cpp:2602] Waiting for completion...
+[info] [greedy_scheduler.cpp:191] Scheduling 3 entities
+HeadCT
+[2026-12-07 17:51:03,748] [INFO] (root) - Finished writing DICOM instance to file results/official_folder_input/1.2.826.0.1.3680043.8.498.26423150355684173387411880285861525878.dcm
+[2026-12-07 17:51:03,748] [INFO] (monai.deploy.operators.dicom_text_sr_writer_operator.DICOMTextSRWriterOperator) - DICOM SOP instance saved in results/official_folder_input/1.2.826.0.1.3680043.8.498.26423150355684173387411880285861525878.dcm
+[info] [greedy_scheduler.cpp:405] Scheduler stopped: Some entities are waiting for execution, but there are no periodic or async entities to get out of the deadlock.
+[info] [greedy_scheduler.cpp:435] Scheduler finished.
+[info] [gxf_executor.cpp:2609] Deactivating Graph...
+[info] [gxf_executor.cpp:2618] Graph execution finished.
+[info] [gxf_executor.cpp:468] Destroying context

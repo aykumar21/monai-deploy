@@ -1,0 +1,18 @@
+# Environment used for every run in this repository (Python 3.12, Linux x86_64).
+# Course baseline (slide 07): MONAI Deploy App SDK 3.5.0 + Holoscan 3.x + holoscan-cli < 4.3.
+# The SDK's own requirements do not pin holoscan, so a plain `pip install monai-deploy-app-sdk==3.5.0`
+# pulls holoscan-cu12 4.x and holoscan-cli 5.x - exactly the version mixing slide 07 warns about.
+monai-deploy-app-sdk==3.5.0
+holoscan-cu12==3.11.0
+holoscan-cli==4.2.0
+numpy==2.2.6
+setuptools==80.10.2   # < 81: the SDK still imports pkg_resources
+scikit-image==0.26.0
+pillow==13.0.0
+torch==2.6.0
+monai==1.5.2
+pydicom==3.0.2
+highdicom==0.29.1
+SimpleITK==2.5.8
+pytest==9.2.0
+matplotlib==3.11.2
