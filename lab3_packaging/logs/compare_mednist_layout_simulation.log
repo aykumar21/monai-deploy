@@ -1,0 +1,13 @@
+model_sha256 equal: 693bf21f00b4 / 693bf21f00b4
+OK  blend_CXR_Hand.jpeg: Hand/Hand max|dp|=0.00e+00 time local=27.299ms map=26.436ms
+OK  blend_ChestCT_AbdomenCT.jpeg: AbdomenCT/AbdomenCT max|dp|=0.00e+00 time local=25.084ms map=21.032ms
+OK  lowconf_correct_Hand_006610.jpeg: Hand/Hand max|dp|=0.00e+00 time local=24.819ms map=21.192ms
+OK  lowconf_misclassified_AbdomenCT_004344.jpeg: ChestCT/ChestCT max|dp|=0.00e+00 time local=24.318ms map=22.095ms
+OK  ood_brain_mr.jpeg: AbdomenCT/AbdomenCT max|dp|=0.00e+00 time local=31.849ms map=25.589ms
+OK  test_AbdomenCT_009770.jpeg: AbdomenCT/AbdomenCT max|dp|=0.00e+00 time local=25.976ms map=26.747ms
+OK  test_BreastMRI_003219.jpeg: BreastMRI/BreastMRI max|dp|=0.00e+00 time local=28.933ms map=23.319ms
+OK  test_CXR_007010.jpeg: CXR/CXR max|dp|=0.00e+00 time local=29.219ms map=26.366ms
+OK  test_ChestCT_006057.jpeg: ChestCT/ChestCT max|dp|=0.00e+00 time local=28.029ms map=23.147ms
+OK  test_Hand_009975.jpeg: Hand/Hand max|dp|=0.00e+00 time local=28.312ms map=22.672ms
+OK  test_HeadCT_004964.jpeg: HeadCT/HeadCT max|dp|=0.00e+00 time local=28.066ms map=28.186ms
+CONSISTENT

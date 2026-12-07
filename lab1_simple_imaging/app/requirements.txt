@@ -1,2 +1,7 @@
-scikit-image
-setuptools>=59.5.0 # for pkg_resources
+# Installed into the MAP *before* `pip install monai-deploy-app-sdk==3.5.0` (see generated Dockerfile).
+# Pinned because the SDK does not pin its own dependencies: unpinned, a build today gets holoscan-cu12 4.x
+# (CUDA-13 era, slide 07) and setuptools 84 (no pkg_resources -> `import monai.deploy` fails).
+holoscan-cu12==3.11.0
+numpy==2.2.6
+scikit-image==0.26.0
+setuptools==80.10.2

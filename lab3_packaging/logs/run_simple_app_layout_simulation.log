@@ -1,0 +1,27 @@
+[info] [fragment.cpp:1116] Loading extensions from configs...
+[2026-12-07 17:56:18,761] [INFO] (root) - Parsed args: Namespace(log_level=None, input=None, output=None, model=None, workdir=None, triton_server_netloc=None, argv=['/tmp/maplayout1/opt/holoscan/app'])
+[2026-12-07 17:56:18,762] [INFO] (root) - AppContext object: AppContext(input_path=/tmp/maplayout1/var/holoscan/input, output_path=/tmp/maplayout1/var/holoscan/output, model_path=/tmp/maplayout1/opt/holoscan/models, workdir=), triton_server_netloc=
+[2026-12-07 17:56:18,762] [INFO] (root) - sample_data_path: /tmp/maplayout1/var/holoscan/input
+[info] [gxf_executor.cpp:433] Creating context
+[warning] [gxf_cuda.cpp:45] CUDA Runtime call cudaGetDeviceCount(&gpu_count) in line 45 of file /workspace/holoscan-sdk/src/core/gxf/gxf_cuda.cpp failed with 'CUDA driver version is insufficient for CUDA runtime version' (35).
+[warning] [gxf_cuda.cpp:45] Initializing CudaObjectHandler with support for CPU data only
+[info] [gxf_executor.cpp:2459] Activating Graph...
+[info] [gxf_executor.cpp:2600] Running Graph...
+[info] [gxf_executor.cpp:2602] Waiting for completion...
+[info] [greedy_scheduler.cpp:191] Scheduling 7 entities
+Number of times operator sobel_op whose class is defined in sobel_operator called: 1
+Input from: /tmp/maplayout1/var/holoscan/input, whose absolute path: /tmp/maplayout1/var/holoscan/input
+Number of times operator median_op whose class is defined in median_operator called: 1
+median_op: median radius=2, in (512, 416, 3) float64 -> out float64
+tap_1_sobel: wrote /tmp/maplayout1/var/holoscan/output/stages/1_sobel.png shape=(512, 416, 3) dtype=float64
+clip_op: window=[p1.0, p99.5], in max=0.3219 -> out max=1.0000
+tap_2_median: wrote /tmp/maplayout1/var/holoscan/output/stages/2_median.png shape=(512, 416, 3) dtype=float64
+Number of times operator gaussian_op whose class is defined in gaussian_operator called: 1
+Data type of output: <class 'numpy.ndarray'>, max = np.float64(0.9928942042062614)
+Data type of output post conversion: <class 'numpy.ndarray'>, max = np.uint8(253)
+tap_3_clip: wrote /tmp/maplayout1/var/holoscan/output/stages/3_clip.png shape=(512, 416, 3) dtype=float64
+[info] [greedy_scheduler.cpp:405] Scheduler stopped: Some entities are waiting for execution, but there are no periodic or async entities to get out of the deadlock.
+[info] [greedy_scheduler.cpp:435] Scheduler finished.
+[info] [gxf_executor.cpp:2609] Deactivating Graph...
+[info] [gxf_executor.cpp:2618] Graph execution finished.
+[info] [gxf_executor.cpp:468] Destroying context

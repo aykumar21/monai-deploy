@@ -1,0 +1,10 @@
+# Installed into the MAP before monai-deploy-app-sdk==3.5.0; pinned for the same reasons as Lab 1
+# local runs whose outputs it is compared against.
+holoscan-cu12==3.11.0
+numpy==2.2.6
+torch==2.6.0
+monai==1.5.2
+pillow==13.0.0
+pydicom==3.0.2
+highdicom==0.29.1
+setuptools==80.10.2

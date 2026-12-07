@@ -1,0 +1,5 @@
+OK  final_output.png: shape=(512, 416, 3) max|diff|=0
+OK  stages/1_sobel.png: shape=(512, 416, 3) max|diff|=0
+OK  stages/2_median.png: shape=(512, 416, 3) max|diff|=0
+OK  stages/3_clip.png: shape=(512, 416, 3) max|diff|=0
+CONSISTENT
