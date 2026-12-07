@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+# large / regenerable artefacts
+data/MedNIST/
+*.tar.gz
+build/
