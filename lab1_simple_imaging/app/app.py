@@ -12,9 +12,11 @@
 import logging
 from pathlib import Path
 
+from clip_operator import IntensityClipOperator
 from gaussian_operator import GaussianOperator
 from median_operator import MedianOperator
 from sobel_operator import SobelOperator
+from stage_writer_operator import StageWriterOperator
 
 from monai.deploy.conditions import CountCondition
 from monai.deploy.core import AppContext, Application
@@ -34,45 +36,47 @@ class App(Application):
     # App's description. <class docstring> if not specified.
     description = "This is a very simple application."
     # App's version. <git version tag> or '0.0.0' if not specified.
-    version = "0.1.0"
+    version = "0.2.0"
 
     def compose(self):
-        """This application has three operators.
+        """Sobel -> Median -> IntensityClip -> Gaussian, with stage taps.
 
-        Each operator has a single input and a single output port.
-        Each operator performs some kind of image processing function.
+        Lab 1 modifications compared with the official 3-operator app:
+          * MedianOperator now filters per channel with an explicit disk radius (default 2).
+          * New IntensityClipOperator (percentile window + rescale) between Median and Gaussian.
+          * GaussianOperator sigma is set here (1.0) instead of being hard-coded to 0.2.
+          * StageWriterOperator taps the Sobel, Median and Clip outputs (one output port feeding two
+            receivers), so the graph is a DAG rather than a straight line, and every stage can be
+            inspected. Set the env var LAB1_STAGE_TAPS=0 to build the plain linear pipeline.
         """
+        import os
 
-        # Use Commandline options over environment variables to init context.
         app_context: AppContext = Application.init_app_context(self.argv)
         sample_data_path = Path(app_context.input_path)
         output_data_path = Path(app_context.output_path)
         logging.info(f"sample_data_path: {sample_data_path}")
 
-        # Please note that the Application object, self, is passed as the first positional argument
-        # and the others as kwargs.
-        # Also note the CountCondition of 1 on the first operator, indicating to the application executor
-        # to invoke this operator, hence the pipeline, only once.
         sobel_op = SobelOperator(self, CountCondition(self, 1), input_path=sample_data_path, name="sobel_op")
-        median_op = MedianOperator(self, name="median_op")
-        gaussian_op = GaussianOperator(self, output_folder=output_data_path, name="gaussian_op")
-        self.add_flow(
-            sobel_op,
-            median_op,
-            {
-                ("out1", "in1"),
-            },
-        )
-        self.add_flow(
-            median_op,
-            gaussian_op,
-            {
-                (
-                    "out1",
-                    "in1",
+        median_op = MedianOperator(self, radius=2, name="median_op")
+        clip_op = IntensityClipOperator(self, low_pct=1.0, high_pct=99.5, name="clip_op")
+        gaussian_op = GaussianOperator(self, output_folder=output_data_path, sigma=1.0, name="gaussian_op")
+
+        self.add_flow(sobel_op, median_op, {("out1", "in1")})
+        self.add_flow(median_op, clip_op, {("out1", "in1")})
+        self.add_flow(clip_op, gaussian_op, {("out1", "in1")})
+
+        if os.environ.get("LAB1_STAGE_TAPS", "1") != "0":
+            stages = output_data_path / "stages"
+            taps = [
+                (sobel_op, "1_sobel.png"),
+                (median_op, "2_median.png"),
+                (clip_op, "3_clip.png"),
+            ]
+            for upstream, file_name in taps:
+                writer = StageWriterOperator(
+                    self, output_folder=stages, file_name=file_name, name=f"tap_{file_name.split('.')[0]}"
                 )
-            },
-        )
+                self.add_flow(upstream, writer, {("out1", "in1")})
 
 
 if __name__ == "__main__":

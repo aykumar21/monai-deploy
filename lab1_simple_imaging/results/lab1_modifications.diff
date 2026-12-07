@@ -1,0 +1,182 @@
+diff --git a/lab1_simple_imaging/app/app.py b/lab1_simple_imaging/app/app.py
+index 82556ff..eb6ebb4 100644
+--- a/lab1_simple_imaging/app/app.py
++++ b/lab1_simple_imaging/app/app.py
+@@ -12,9 +12,11 @@
+ import logging
+ from pathlib import Path
+ 
++from clip_operator import IntensityClipOperator
+ from gaussian_operator import GaussianOperator
+ from median_operator import MedianOperator
+ from sobel_operator import SobelOperator
++from stage_writer_operator import StageWriterOperator
+ 
+ from monai.deploy.conditions import CountCondition
+ from monai.deploy.core import AppContext, Application
+@@ -34,45 +36,47 @@ class App(Application):
+     # App's description. <class docstring> if not specified.
+     description = "This is a very simple application."
+     # App's version. <git version tag> or '0.0.0' if not specified.
+-    version = "0.1.0"
++    version = "0.2.0"
+ 
+     def compose(self):
+-        """This application has three operators.
++        """Sobel -> Median -> IntensityClip -> Gaussian, with stage taps.
+ 
+-        Each operator has a single input and a single output port.
+-        Each operator performs some kind of image processing function.
++        Lab 1 modifications compared with the official 3-operator app:
++          * MedianOperator now filters per channel with an explicit disk radius (default 2).
++          * New IntensityClipOperator (percentile window + rescale) between Median and Gaussian.
++          * GaussianOperator sigma is set here (1.0) instead of being hard-coded to 0.2.
++          * StageWriterOperator taps the Sobel, Median and Clip outputs (one output port feeding two
++            receivers), so the graph is a DAG rather than a straight line, and every stage can be
++            inspected. Set the env var LAB1_STAGE_TAPS=0 to build the plain linear pipeline.
+         """
++        import os
+ 
+-        # Use Commandline options over environment variables to init context.
+         app_context: AppContext = Application.init_app_context(self.argv)
+         sample_data_path = Path(app_context.input_path)
+         output_data_path = Path(app_context.output_path)
+         logging.info(f"sample_data_path: {sample_data_path}")
+ 
+-        # Please note that the Application object, self, is passed as the first positional argument
+-        # and the others as kwargs.
+-        # Also note the CountCondition of 1 on the first operator, indicating to the application executor
+-        # to invoke this operator, hence the pipeline, only once.
+         sobel_op = SobelOperator(self, CountCondition(self, 1), input_path=sample_data_path, name="sobel_op")
+-        median_op = MedianOperator(self, name="median_op")
+-        gaussian_op = GaussianOperator(self, output_folder=output_data_path, name="gaussian_op")
+-        self.add_flow(
+-            sobel_op,
+-            median_op,
+-            {
+-                ("out1", "in1"),
+-            },
+-        )
+-        self.add_flow(
+-            median_op,
+-            gaussian_op,
+-            {
+-                (
+-                    "out1",
+-                    "in1",
++        median_op = MedianOperator(self, radius=2, name="median_op")
++        clip_op = IntensityClipOperator(self, low_pct=1.0, high_pct=99.5, name="clip_op")
++        gaussian_op = GaussianOperator(self, output_folder=output_data_path, sigma=1.0, name="gaussian_op")
++
++        self.add_flow(sobel_op, median_op, {("out1", "in1")})
++        self.add_flow(median_op, clip_op, {("out1", "in1")})
++        self.add_flow(clip_op, gaussian_op, {("out1", "in1")})
++
++        if os.environ.get("LAB1_STAGE_TAPS", "1") != "0":
++            stages = output_data_path / "stages"
++            taps = [
++                (sobel_op, "1_sobel.png"),
++                (median_op, "2_median.png"),
++                (clip_op, "3_clip.png"),
++            ]
++            for upstream, file_name in taps:
++                writer = StageWriterOperator(
++                    self, output_folder=stages, file_name=file_name, name=f"tap_{file_name.split('.')[0]}"
+                 )
+-            },
+-        )
++                self.add_flow(upstream, writer, {("out1", "in1")})
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/lab1_simple_imaging/app/gaussian_operator.py b/lab1_simple_imaging/app/gaussian_operator.py
+index 64f4014..ae57434 100644
+--- a/lab1_simple_imaging/app/gaussian_operator.py
++++ b/lab1_simple_imaging/app/gaussian_operator.py
+@@ -31,7 +31,7 @@ class GaussianOperator(Operator):
+ 
+     DEFAULT_OUTPUT_FOLDER = Path.cwd() / "output"
+ 
+-    def __init__(self, fragment: Fragment, *args, output_folder: Path, **kwargs):
++    def __init__(self, fragment: Fragment, *args, output_folder: Path, sigma: float = 0.2, **kwargs):
+         """Create an instance to be part of the given application (fragment).
+ 
+         Args:
+@@ -45,7 +45,8 @@ class GaussianOperator(Operator):
+         # the default value by `param()` in `setup()` will be ignored.
+         # (you can just call `spec.param("sigma_default")` in `setup()` to use the
+         # default value)
+-        self.sigma_default = 0.2
++        # Lab 1 modification: sigma is now a constructor argument so compose() can tune it.
++        self.sigma_default = float(sigma)
+         self.channel_axis = 2
+ 
+         # Need to call the base class constructor last
+diff --git a/lab1_simple_imaging/app/median_operator.py b/lab1_simple_imaging/app/median_operator.py
+index db92ac0..4619a5b 100644
+--- a/lab1_simple_imaging/app/median_operator.py
++++ b/lab1_simple_imaging/app/median_operator.py
+@@ -15,15 +15,40 @@ from monai.deploy.core import Fragment, Operator, OperatorSpec
+ # If `pip_packages` is specified, the definition will be aggregated with the package dependency list of other
+ # operators and the application in packaging time.
+ # @md.env(pip_packages=["scikit-image >= 0.17.2"])
++def median_per_channel(data_in, radius: int = 2):
++    """Median-filter each colour channel independently with a 2-D disk footprint.
++
++    The original operator called ``skimage.filters.median(data_in)`` on an (H, W, 3) array. With no
++    footprint, scikit-image builds a 3-D 3x3x3 structuring element, so the "median" also mixed values
++    across the colour axis. Filtering channel by channel with a 2-D disk keeps channels separate and
++    makes the kernel size an explicit, tunable parameter.
++    """
++    import numpy as np
++    from skimage.filters import median
++    from skimage.morphology import disk
++
++    if radius < 1:
++        raise ValueError(f"median radius must be >= 1, got {radius}")
++    footprint = disk(radius)
++    if data_in.ndim == 2:
++        return median(data_in, footprint=footprint)
++    if data_in.ndim != 3:
++        raise ValueError(f"expected (H, W) or (H, W, C) image, got shape {data_in.shape}")
++    return np.stack([median(data_in[..., c], footprint=footprint) for c in range(data_in.shape[-1])], axis=-1)
++
++
+ class MedianOperator(Operator):
+     """This Operator implements a noise reduction.
+ 
+     The algorithm is based on the median operator.
+-    It ingests a single input and provides a single output, both are in-memory image arrays
++    It ingests a single input and provides a single output, both are in-memory image arrays.
++
++    Lab 1 modification: per-channel 2-D median with a configurable disk radius (``radius`` param,
++    default 2, i.e. a 5x5 disk) instead of the implicit 3x3x3 footprint.
+     """
+ 
+     # Define __init__ method with super().__init__() if you want to override the default behavior.
+-    def __init__(self, fragment: Fragment, *args, **kwargs):
++    def __init__(self, fragment: Fragment, *args, radius: int = 2, **kwargs):
+         """Create an instance to be part of the given application (fragment).
+ 
+         Args:
+@@ -31,6 +56,7 @@ class MedianOperator(Operator):
+         """
+ 
+         self.index = 0
++        self.radius = int(radius)
+ 
+         # Need to call the base class constructor last
+         super().__init__(fragment, *args, **kwargs)
+@@ -40,10 +66,9 @@ class MedianOperator(Operator):
+         spec.output("out1")
+ 
+     def compute(self, op_input, op_output, context):
+-        from skimage.filters import median
+-
+         self.index += 1
+         print(f"Number of times operator {self.name} whose class is defined in {__name__} called: {self.index}")
+         data_in = op_input.receive("in1")
+-        data_out = median(data_in)
++        data_out = median_per_channel(data_in, self.radius)
++        print(f"{self.name}: median radius={self.radius}, in {data_in.shape} {data_in.dtype} -> out {data_out.dtype}")
+         op_output.emit(data_out, "out1")

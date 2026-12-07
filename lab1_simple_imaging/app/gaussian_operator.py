@@ -31,7 +31,7 @@ class GaussianOperator(Operator):
 
     DEFAULT_OUTPUT_FOLDER = Path.cwd() / "output"
 
-    def __init__(self, fragment: Fragment, *args, output_folder: Path, **kwargs):
+    def __init__(self, fragment: Fragment, *args, output_folder: Path, sigma: float = 0.2, **kwargs):
         """Create an instance to be part of the given application (fragment).
 
         Args:
@@ -45,7 +45,8 @@ class GaussianOperator(Operator):
         # the default value by `param()` in `setup()` will be ignored.
         # (you can just call `spec.param("sigma_default")` in `setup()` to use the
         # default value)
-        self.sigma_default = 0.2
+        # Lab 1 modification: sigma is now a constructor argument so compose() can tune it.
+        self.sigma_default = float(sigma)
         self.channel_axis = 2
 
         # Need to call the base class constructor last
