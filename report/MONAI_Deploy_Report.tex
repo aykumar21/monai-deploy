@@ -1,0 +1,421 @@
+\PassOptionsToPackage{obeyspaces,spaces}{url}
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=2.1cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,shapes.geometric}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{codebg}{RGB}{246,247,249}
+\definecolor{kw}{RGB}{0,92,153}
+\lstset{basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{codebg},frame=single,rulecolor=\color{black!15},
+  breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false,xleftmargin=2pt,xrightmargin=2pt,
+  aboveskip=4pt,belowskip=4pt,keywordstyle=\color{kw}}
+\setlist{nosep,leftmargin=1.3em}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{3em}
+\usepackage{url}
+\makeatletter\g@addto@macro\UrlBreaks{\do\_\do\/\do\.\do\-\do\=\do\(\do\,}\makeatother
+\urlstyle{tt}
+\DeclareUrlCommand\code{\urlstyle{tt}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\tikzset{op/.style={draw,rounded corners=2pt,fill=blue!6,minimum height=8mm,align=center,font=\footnotesize},
+  newop/.style={op,fill=orange!15},sink/.style={op,fill=black!5,dashed},
+  flow/.style={-{Stealth[length=2mm]},thick},lbl/.style={font=\tiny\ttfamily,inner sep=1pt}}
+
+\title{\textbf{MONAI Deploy Assignment: From Trained Model to Deployable Application}\\[2pt]
+\large Step-by-step report: Lab~1 (Simple Imaging), Lab~2 (MedNIST inference), Lab~3 (MAP packaging)}
+\author{Ayush Kumar (614410172)\\Graduate Institute of CSIE, National Chung Cheng University}
+\date{7 December 2026 \quad$\cdot$\quad Repository: \url{https://github.com/aykumar21/monai-deploy}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}\noindent
+This report documents every step of the MONAI Deploy assignment (slides ``MONAI Deploy'', SDK~3.5.0
+teaching baseline). Lab~1 reproduces the official Simple Imaging App, then modifies and extends it: per-channel
+median with an explicit kernel, a new percentile intensity-clipping operator and stage-writer taps that turn
+the pipeline into a DAG. Output contrast rises from a maximum of 88/255 to 253/255. Lab~2 runs the official
+MedNIST classifier and refactors it into four operators (Loader, Inference, Confidence Check, Result Writer)
+with a versioned JSON result contract. While doing so I found a train/deploy contract violation in the
+official example: training reads images with \code{monai.transforms.LoadImage}, which returns the array
+\emph{transposed} relative to the PIL loader used at deployment. On the 5\,895-image held-out test split this
+lowers accuracy from 99.76\% to 76.81\%. Lab~3 generates the MAP manifests and Dockerfile for both apps and
+pins the MAP's dependencies, because an unpinned build today produces a broken image. It also provides a
+one-command build/run/compare script. The image build itself could not run in the environment used here,
+where container registries are blocked. Running both apps with the MAP's exact paths, environment and
+entrypoint reproduced the local outputs bit-for-bit.
+\end{abstract}
+
+\setcounter{tocdepth}{1}
+\tableofcontents
+\vspace{2mm}
+
+%=====================================================================================================
+\section{Checkpoint summary}
+\begin{table}[H]\centering\footnotesize
+\begin{tabularx}{\linewidth}{@{}l l Y l@{}}
+\toprule
+\# & Slide & Evidence in the repository & Status\\\midrule
+1 & 18 & \code{lab1_simple_imaging/results/baseline/} (output + log), tag \code{lab1-baseline} & Done\\
+2 & 19--20 & \code{git diff lab1-baseline}, \code{results/modified/}, stage images, Fig.~\ref{fig:lab1} & Done\\
+3 & 22 & \code{lab2_mednist/results/official/output.json} = \code{"ChestCT"} (+ DICOM SR) & Done\\
+4 & 25 & 4-operator app \code{lab2_mednist/app/}, single and batch results, 16 tests & Done\\
+5 & 29 & Generated \code{app.json}/\code{pkg.json}/\code{Dockerfile}; \code{build_and_run_map.sh} & Build blocked here (\S\ref{sec:lab3build})\\
+6 & 30 & MAP-layout simulation identical to local; compare script ready for real MAP & Simulated\\
+Adv. & 31 & MedNIST MAP configuration with \code{--models}; model placement verified & Build blocked here\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%=====================================================================================================
+\section{Environment preparation (slides 07 and 09)}\label{sec:env}
+\textbf{Step 1: pin the versions.} The course baseline is MONAI Deploy App SDK~3.5.0 with a Holoscan~3.x
+compatible stack and \code{holoscan-cli} $<$~4.3. The SDK's own \code{setup.cfg} lists \code{holoscan-cu12} and
+\code{holoscan-cli} \emph{without versions}, so \code{pip install monai-deploy-app-sdk==3.5.0} resolved
+\code{holoscan-cu12 4.6.0} and \code{holoscan-cli 5.1.0}. That is exactly the version mixing slide~07 warns
+about. I pinned the stack (\code{requirements-pinned.txt}):
+\begin{lstlisting}
+pip install "monai-deploy-app-sdk==3.5.0" "holoscan-cu12==3.11.0" "holoscan-cli==4.2.0" \
+            "numpy==2.2.6" "setuptools==80.10.2" torch==2.6.0 monai==1.5.2 scikit-image pydicom highdicom
+\end{lstlisting}
+The official source was checked out at tag \code{3.5.0} (commit \code{b37d0946}).
+
+\textbf{Step 2: run the pre-lab check} (\code{scripts/check_env.sh}, log in \code{logs/check_env_cloud.log}).
+Machine: Linux x86\_64, Python~3.12, 2 CPU cores, 8\,GB RAM, \emph{no NVIDIA GPU}. \code{nvidia-smi} is absent,
+Docker~29.9 is present, and \code{monai-deploy --help}, \code{pip show} and \code{pip check} pass. Holoscan
+warns that \code{cudaGetDeviceCount} fails and continues with ``CPU data only''. Every lab in this report
+therefore ran on the CPU.
+
+\textbf{Problems met during setup, and fixes.}
+\begin{table}[H]\centering\footnotesize
+\begin{tabularx}{\linewidth}{@{}p{0.31\linewidth} Y@{}}\toprule
+Symptom & Cause $\rightarrow$ fix\\\midrule
+\code{ImportError: libcudart.so.12} on \code{import holoscan} & The wheel expects the CUDA runtime from the system. $\rightarrow$ install \code{nvidia-cuda-runtime-cu12} and put its \code{lib/} on \code{LD_LIBRARY_PATH}.\\
+\code{ModuleNotFoundError: pkg_resources} on \code{import monai.deploy} & \code{monai/deploy/utils/importutil.py} still imports \code{pkg_resources}, which setuptools removed in v81. $\rightarrow$ \code{setuptools<81}.\\
+\code{undefined symbol: cudaGetDriverEntryPointByVersion} after installing torch & torch~2.6 pins \code{nvidia-cuda-runtime-cu12==12.4.127}; importing MONAI loads torch's older \code{libcudart} first and Holoscan~3.11 then binds to it. $\rightarrow$ keep a 12.9 \code{libcudart.so.12} outside the venv and \code{LD_PRELOAD} it (it is backward compatible with torch).\\
+Holoscan stack-size warning & \code{ulimit -s 32768} as recommended by Holoscan.\\
+\bottomrule\end{tabularx}
+\end{table}
+
+%=====================================================================================================
+\section{Lab 1: Simple Imaging App}
+\subsection{Step 1: run the unmodified official app (Checkpoint 1)}
+The official \code{examples/apps/simple_imaging_app} was copied unchanged and committed, then tagged
+\code{lab1-baseline}. It ran with the command from slide~18:
+\begin{lstlisting}
+export HOLOSCAN_INPUT_PATH=lab1_simple_imaging/app/input HOLOSCAN_OUTPUT_PATH=results/baseline
+python lab1_simple_imaging/app/app.py        # exit 0, log: "Scheduling 3 entities"
+\end{lstlisting}
+The output is \code{final_output.png} (512$\times$416$\times$3, uint8). Its maximum is \textbf{88} and its
+mean is \textbf{7.9}: the image is almost black (Fig.~\ref{fig:lab1}, second panel).
+
+\subsection{Step 2: read the code}
+\code{compose()} builds three operators and two flows: \code{sobel_op.out1} $\rightarrow$ \code{median_op.in1}
+$\rightarrow$ \code{median_op.out1} $\rightarrow$ \code{gaussian_op.in1}. The ports and data types are:
+\begin{itemize}
+\item \textbf{SobelOperator}: no input port. It reads the first file of \code{input_path} itself, drops alpha,
+  and emits \code{filters.sobel(image)} as float64 (H,W,3). Its range is small, about 0--0.35 on the sample.
+\item \textbf{MedianOperator}: \code{in1}$\rightarrow$\code{out1}, \code{skimage.filters.median(x)} with
+  \emph{no footprint}. For a 3-D array scikit-image builds a 3$\times$3$\times$3 element, so this ``2-D
+  denoiser'' also takes medians across the colour axis.
+\item \textbf{GaussianOperator}: \code{in1}$\rightarrow$\code{out1} (condition \code{NONE}: no receiver required),
+  $\sigma{=}0.2$ hard-coded. It scales by 255 only when \code{max}$\le$1 and \emph{also writes the file}.
+  Processing and I/O are mixed in one operator.
+\end{itemize}
+The \code{CountCondition(1)} on the source operator makes the graph tick once.
+
+\subsection{Step 3: modify and extend (Checkpoint 2)}
+\begin{table}[H]\centering\footnotesize
+\begin{tabularx}{\linewidth}{@{}l Y@{}}\toprule
+Change & Detail and reason\\\midrule
+MedianOperator (modified) & Pure function \code{median_per_channel(x, radius)}: a 2-D \code{disk(radius)} per channel,
+ with radius a constructor argument (default 2, i.e.\ 5$\times$5). Channels are no longer mixed and the kernel is explicit and testable.\\
+IntensityClipOperator (new, 4th) & \code{clip_and_rescale}: clip to the [p1, p99.5] percentile window, then rescale to [0,1].
+ Input any numeric (H,W[,C]); output float64 in [0,1]. Inserted between Median and Gaussian. Handles constant images and rejects invalid windows.\\
+GaussianOperator (modified) & $\sigma$ becomes a constructor argument; \code{compose()} uses $\sigma{=}1.0$.\\
+StageWriterOperator (new sink) & Writes whatever arrives on \code{in1} as PNG. Three instances tap the Sobel, Median and Clip outputs.
+ One output port then feeds two receivers, so the graph is a DAG (slide~15). \code{LAB1_STAGE_TAPS=0} gives the plain linear pipeline.\\
+\bottomrule\end{tabularx}
+\end{table}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=9mm and 15mm]
+\node[op] (s) {SobelOperator\\\scriptsize reads file};
+\node[op,right=of s] (m) {MedianOperator\\\scriptsize disk r=2 / channel};
+\node[newop,right=of m] (c) {IntensityClipOperator\\\scriptsize p1--p99.5 $\to$[0,1]};
+\node[op,right=of c] (g) {GaussianOperator\\\scriptsize $\sigma$=1, writes PNG};
+\node[sink,below=of s] (t1) {tap: 1\_sobel.png};
+\node[sink,below=of m] (t2) {tap: 2\_median.png};
+\node[sink,below=of c] (t3) {tap: 3\_clip.png};
+\draw[flow] (s)--node[lbl,above]{out1$\to$in1}(m);
+\draw[flow] (m)--node[lbl,above]{out1$\to$in1}(c);
+\draw[flow] (c)--node[lbl,above]{out1$\to$in1}(g);
+\foreach \a/\b in {s/t1,m/t2,c/t3}{\draw[flow,dashed] (\a)--node[lbl,right]{out1$\to$in1}(\b);}
+\end{tikzpicture}
+\caption{Modified Lab~1 data flow (port mapping). Orange: new processing operator. Dashed: new sink operators
+fed by fan-out from existing ports. The official app is the top row without the clip node.}
+\end{figure}
+
+\textbf{Result.} The modified app exits 0 and schedules 7 entities (4 processing + 3 taps). The output maximum rises from 88 to
+\textbf{253} and the mean from 7.9 to \textbf{37.4} (Fig.~\ref{fig:lab1}). The stage images show where this
+happens: the Sobel response peaks at only 112/255, the median barely changes it, and the clip stage brings
+the edges up to full range. \code{git diff lab1-baseline} touches 5 files (+151/$-$34 lines; saved as
+\code{results/lab1_modifications.diff}), and the modified app still runs.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/lab1_comparison.png}
+\caption{Lab~1 input, baseline output and every stage of the modified pipeline, with the maximum and mean grey value of each.}\label{fig:lab1}
+\end{figure}
+
+\subsection{Step 4: tests (slide 16)}
+\code{lab1_simple_imaging/tests} has 14 pytest cases, all passing. \emph{Unit} tests cover output range and
+shape, robustness to one hot pixel, constant images, rejected windows, channel independence of the median, salt
+noise removal and uint8 conversion. \emph{Integration} tests run the app as a process and check the final and stage
+files, the linear (no-tap) variant, and that two runs are bit-identical.
+
+\subsection{Step 5: question from slide 20: which operators survive a switch to AI inference?}
+\begin{itemize}
+\item \textbf{Keep:} the file-reading part of SobelOperator. It should be split out into a pure loader, which is
+  exactly what Lab~2's \code{ImageLoaderOperator} is. Also keep \code{StageWriterOperator} (debug taps work on any
+  array port) and the output-writing part of GaussianOperator, also split out (Lab~2's \code{ResultWriterOperator}).
+\item \textbf{Keep only if the model was trained with it:} IntensityClip, Median and Gaussian become
+  \emph{pre-processing}, which is part of the model contract (slide~23). An AI pipeline may reuse them only
+  with the same parameters used at training time. Lab~2 shows what happens when deployment pre-processing
+  differs from training pre-processing (\S\ref{sec:transpose}).
+\item \textbf{Replace:} Sobel edge detection itself; an inference operator takes its place.
+\end{itemize}
+
+%=====================================================================================================
+\section{Lab 2: MedNIST pretrained classification}
+\subsection{Step 1: obtain the model}
+The slides use a prebuilt TorchScript \code{classifier.zip}. The SDK notebooks download it from a Google Drive
+folder that is now access-controlled, so I rebuilt it with the official recipe
+(\code{notebooks/tutorials/02_mednist_app.ipynb}; script \code{lab2_mednist/model_training/train_mednist.py}).
+I used the same DenseNet121 (2-D, 1 input channel, 6 outputs), the same transforms and the same alphabetical
+class order, so the input/output contract is identical to the official file. The MedNIST archive came from the
+MONAI release (MD5 \code{0bc7306e\ldots}, 58\,954 images, 64$\times$64). These things differed from the notebook:
+\begin{itemize}
+\item a stratified, seeded 80/10/10 split (47\,164 / 5\,895 / 5\,895), whereas the notebook trains on everything
+  and never evaluates;
+\item lr $10^{-4}$, 1 epoch, batch 64 on CPU (917\,s).
+\end{itemize}
+\textbf{Validation accuracy was 99.78\% and test accuracy 99.76\%} (14 errors in 5\,895; the confusion matrix
+is in \code{training_log.json}). Model SHA-256: \code{693bf21f00b4\ldots}.
+This is an image-\emph{type} classifier for teaching, not a diagnostic model.
+
+\subsection{Step 2: run the official app locally (Checkpoint 3)}
+\begin{lstlisting}
+HOLOSCAN_INPUT_PATH=input/sample.jpeg HOLOSCAN_MODEL_PATH=models/model/classifier.zip \
+HOLOSCAN_OUTPUT_PATH=results/official python official/mednist_classifier_monaideploy.py
+cat results/official/output.json      # "ChestCT"   (+ a DICOM SR file)
+\end{lstlisting}
+The sample is a held-out ChestCT image and the app answers \code{"ChestCT"}. Two limitations of the official
+code showed up while reading and running it:
+\begin{enumerate}
+\item With a folder as input (\code{input_batch/}, 11 files) it classifies \emph{one} file. That file is the first
+  entry \code{glob("*.*")} returns in filesystem order (here \code{test_HeadCT_\ldots}), and \code{*.*} also matches
+  \code{README.md}. This is the behaviour slide~22 warns about.
+\item In the fallback path that loads the model directly, \code{_get_model} ignores its \code{model_path}
+  argument and loads the class constant \code{MODEL_LOCAL_PATH}.
+\end{enumerate}
+
+\subsection{Step 3: refactor into four operators (Checkpoint 4)}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=9mm and 16mm]
+\node[op] (l) {ImageLoader\\\scriptsize file or folder};
+\node[op,right=of l] (i) {MedNISTInference\\\scriptsize TorchScript + softmax};
+\node[newop,right=of i] (c) {ConfidenceCheck\\\scriptsize threshold 0.9};
+\node[op,right=of c] (w) {ResultWriter\\\scriptsize JSON};
+\node[sink,below=of w] (sr) {DICOMTextSRWriter\\\scriptsize (SDK, reused)};
+\draw[flow] (l)--node[lbl,above]{image}(i);
+\draw[flow] (i)--node[lbl,above]{prediction}(c);
+\draw[flow] (c)--node[lbl,above]{checked}(w);
+\draw[flow,dashed] (w)--node[lbl,right]{text$\to$text}(sr);
+\end{tikzpicture}
+\caption{Refactored Lab~2 graph. Each arrow is one \protect\code{add_flow} with the named port pair. The SR branch can
+be switched off with \protect\code{MEDNIST_DICOM_SR=0}.}
+\end{figure}
+\begin{table}[H]\centering\footnotesize
+\begin{tabularx}{\linewidth}{@{}l l l Y@{}}\toprule
+Operator & In & Out & Responsibility\\\midrule
+ImageLoader & -- & \code{image}: \code{Image} & One image per tick. A folder gives every \code{.jpeg/.jpg/.png} sorted by name, and the
+ \code{CountCondition} equals the file count. Metadata carries the file name.\\
+MedNISTInference & \code{image} & \code{prediction}: dict & Pre-processing identical to training (\S\ref{sec:transpose}), TorchScript forward in
+ \code{inference_mode}, softmax, class name, all six probabilities, timing, device, model SHA-256. The model comes from
+ \code{app_context.models} when the SDK found one (the MAP case); otherwise it loads from the given path. Two warm-up
+ passes keep TorchScript JIT optimisation out of the measured time (the first call took 2.7\,s).\\
+ConfidenceCheck & \code{prediction} & \code{checked}: dict & \code{review_required = confidence < threshold}; the threshold
+ is configurable (\code{MEDNIST_CONFIDENCE_THRESHOLD}).\\
+ResultWriter & \code{checked} & \code{text}: str & Writes \code{results/<image>.json} for each image and keeps \code{output.json}
+ (summary + all records) up to date. Emits a text line for the optional SR writer.\\
+\bottomrule\end{tabularx}
+\end{table}
+Each record follows the schema of slide~24, filled with measured values:
+\begin{lstlisting}
+{"image": "sample.jpeg", "prediction": "ChestCT", "confidence": 0.996, "probabilities": {...6 classes...},
+ "model_version": "1.0", "model_sha256": "693bf21f...", "device": "cpu", "inference_time_ms": 19.8,
+ "confidence_threshold": 0.9, "review_required": false, "schema_version": "1.0", "timestamp_utc": "..."}
+\end{lstlisting}
+
+\subsection{Step 4: a model-contract bug found while testing}\label{sec:transpose}
+The first version of the inference operator copied the official pre-processing: PIL greyscale array,
+\code{EnsureChannelFirst}, then \code{ScaleIntensity}. It was correct on the sample but gave clean test images
+surprisingly low confidence (e.g.\ BreastMRI 0.58). Training read files with \code{LoadImage}, and its PIL
+reader \emph{reverses the spatial axes}: a direct check confirms that
+\code{LoadImage(f)} equals \code{np.asarray(PIL.open(f)).T}. The network was therefore trained on transposed images
+and deployed on non-transposed ones. Measured over the whole test split
+(\code{scripts/lab2_orientation_check.py}, results in \code{results/orientation_check.json}):
+\begin{table}[H]\centering\footnotesize
+\begin{tabular}{@{}lccc@{}}\toprule
+Pre-processing at inference & Accuracy & Mean confidence & Confidence $<$ 0.9\\\midrule
+PIL layout (official deploy app) & 76.81\% & 0.844 & 45.9\%\\
+LoadImage layout (as in training) & \textbf{99.76\%} & \textbf{0.996} & \textbf{0.9\%}\\\bottomrule
+\end{tabular}
+\end{table}
+The fix is one transpose in \code{MedNISTInferenceOperator.preprocess}. A unit test now asserts that the deploy-time
+tensor equals the training pipeline's tensor on an asymmetric image. The official example trains with the same
+\code{LoadImage} recipe, so it most likely has the same mismatch. I could not verify this on the official
+weights because they are access-controlled. This is the concrete case behind slide~23: weights, pre-processing and
+class order are \emph{all} part of the deployment contract, and none of them shows up in a Dice or accuracy
+number measured inside the training notebook.
+
+\subsection{Step 5: results}
+Batch run over \code{input_batch/} (11 images, one per class from the test split, plus 5 hard cases); CPU, steady-state
+inference 20--32\,ms per image:
+\begin{table}[H]\centering\footnotesize
+\begin{tabular}{@{}llrl@{}}\toprule
+Image & Prediction & Confidence & review\_required\\\midrule
+test\_\{AbdomenCT, BreastMRI, CXR, ChestCT, Hand, HeadCT\} & all correct & 0.9964--0.9996 & false\\
+lowconf\_correct\_Hand\_006610 (lowest-confidence correct test image) & Hand & 0.4214 & \textbf{true}\\
+lowconf\_misclassified\_AbdomenCT\_004344 (lowest-confidence error) & ChestCT & 0.3845 & \textbf{true}\\
+blend\_CXR\_Hand (50/50 pixel blend) & Hand & 0.9611 & false\\
+blend\_ChestCT\_AbdomenCT & AbdomenCT & 0.9999 & false\\
+ood\_brain\_mr (Lab~1 MR head, not a MedNIST class) & AbdomenCT & 0.9831 & false\\\bottomrule
+\end{tabular}
+\end{table}
+Over the full test split, threshold 0.9 flags 53 images (0.9\%) and catches \textbf{11 of the 14 errors}
+(\code{results/review_flag_stats.json}). The last three rows show the limit of the rule. A softmax classifier
+is overconfident on inputs it was never trained for: a brain MR goes through as ``AbdomenCT'' with 98\%
+confidence. A confidence threshold handles \emph{ambiguity within the known classes}. It does not detect
+out-of-distribution input. That needs separate checks before inference, such as DICOM modality/body-part tags,
+image size and intensity statistics, or an OOD score.
+
+\textbf{Tests.} \code{lab2_mednist/tests} has 16 cases, all passing. They cover the class-order contract, file listing,
+training-equivalent pre-processing, the confidence rule and its validation, model-file resolution, and the SR text.
+Integration tests run the app as a process and check the JSON schema, that probabilities sum to 1, and that the
+result matches a direct TorchScript call. They also check batch ordering and the review count, the SR on/off
+switch, and the configurable threshold.
+
+%=====================================================================================================
+\section{Lab 3: Packaging as a MONAI Application Package (MAP)}
+\subsection{Step 1: prepare the files (slide 28)}
+Both apps are folders with \code{__main__.py}, \code{app.py}, operators, \code{app.yaml} (title, version, file I/O,
+resources: 1~CPU, 1~GPU, 1\,GiB memory/GPU memory) and \code{requirements.txt}. They contain no absolute paths,
+patient data or credentials. Inputs come from \code{HOLOSCAN_INPUT_PATH}/\code{-i} and models from
+\code{HOLOSCAN_MODEL_PATH}/\code{--models}.
+
+\textbf{Pinning the MAP's requirements was necessary.} The generated Dockerfile installs the app's
+\code{requirements.txt} and then runs \code{pip install monai-deploy-app-sdk==3.5.0}, which does not pin its
+dependencies. With the official requirements (\code{scikit-image}, \code{setuptools>=59.5.0}), a build today
+would install setuptools~84.2.1. I verified in a clean venv that this version has no \code{pkg_resources}, so
+\code{import monai.deploy} would fail inside the container. The build would also pull \code{holoscan-cu12}~4.6,
+even though the image is labelled Holoscan~3.11. Both apps now pin \code{holoscan-cu12==3.11.0},
+\code{setuptools==80.10.2}, \code{numpy}, and (for MedNIST) \code{torch}/\code{monai}, the versions of the local runs.
+
+\subsection{Step 2: package (Checkpoint 5, slide 29/31)}
+\begin{lstlisting}
+monai-deploy package lab1_simple_imaging/app -c lab1_simple_imaging/app/app.yaml \
+    -t simple_app:1.0 --platform x86_64 --cuda 12 -l DEBUG
+monai-deploy package lab2_mednist/app -c lab2_mednist/app/app.yaml -t mednist_app:1.0 \
+    --models lab2_mednist/models/model/classifier.zip --platform x86_64 --cuda 12 -l DEBUG
+\end{lstlisting}
+\code{--cuda 12} is not in the slides but is required: \code{holoscan-cli}~4.2 defaults to \code{--cuda 13}, which
+does not match \code{holoscan-cu12}~3.x. Before building, the packager generated (saved under
+\code{lab3_packaging/generated/}):
+\begin{itemize}
+\item \textbf{app.json}: entry command \code{python3 /opt/holoscan/app}, \code{sdk: monai-deploy 3.5.0},
+  \code{HOLOSCAN_INPUT_PATH=/var/holoscan/input}, \code{OUTPUT=/var/holoscan/output}, \code{MODEL_PATH=/opt/holoscan/models}.
+\item \textbf{pkg.json}: resources from \code{app.yaml}, \code{platformConfig: dgpu} and, for MedNIST,
+  \texttt{"models": \{"classifier": "/opt/holoscan/models/classifier"\}}. The model is placed in a subfolder named
+  after the file.
+\item \textbf{Dockerfile}: base \code{nvcr.io/nvidia/cuda:12.8.1-runtime-ubuntu24.04}, NVIDIA apt key, Python~3.12 from
+  apt, non-root user \code{holoscan}, then pip requirements, the SDK, models, manifests and app, with
+  \code{ENTRYPOINT /var/holoscan/tools}. The expected tag is \code{simple_app-x64-workstation-dgpu-linux-amd64:1.0}.
+\end{itemize}
+
+\subsection{Step 3: where the build stopped}\label{sec:lab3build}
+The Docker daemon started, but the build failed at its first step. BuildKit's \code{moby/buildkit} image (Docker Hub),
+the base image (\code{nvcr.io}) and the Ubuntu/NVIDIA apt mirrors are all refused by the environment's egress
+proxy (\emph{``Forbidden: no rule or network setting allows this host''}; logs in
+\code{lab3_packaging/logs/package_*_cloud_attempt.log}). Slide~32 classifies this as a build failure caused by
+network/base image. It cannot be fixed from inside the app. Checkpoints 5 and 6 therefore need a machine with
+Docker and registry access. \code{lab3_packaging/build_and_run_map.sh} does the whole of Lab~3 there with one
+command:
+\begin{lstlisting}
+bash lab3_packaging/build_and_run_map.sh   # pinned venv -> check_env -> package x2 -> docker images
+                                           # -> docker run <tag> show -> monai-deploy run -i/-o
+                                           # -> local run -> compare_outputs.py (logs to lab3_packaging/logs)
+\end{lstlisting}
+Without an NVIDIA GPU the script runs the same image with plain \code{docker run -v in:/var/holoscan/input
+-v out:/var/holoscan/output}; neither app needs a GPU, since both ran entirely on the CPU in Labs~1 and~2.
+
+\subsection{Step 4: local-versus-MAP consistency (Checkpoint 6)}
+\code{scripts/compare_outputs.py} decides consistency the way slide~32 suggests. Images must be pixel-identical.
+For JSON, the model checksums must be equal, image order and predictions and review flags must be the same, and
+probabilities may differ by at most $10^{-5}$. As far as possible without a container,
+\code{lab3_packaging/simulate_map_layout.sh} recreates the MAP's runtime: the app copied to \code{opt/holoscan/app},
+the model under \code{opt/holoscan/models/classifier/}, inputs under \code{var/holoscan/input}, the
+\code{app.json} environment, and the same entrypoint (\code{python3 <app dir>}).
+\begin{itemize}
+\item Simple app: all 4 PNGs identical (max $|$diff$|$ = 0).
+\item MedNIST: the model is found through \code{app_context.models} at
+  \code{.../models/classifier/classifier.zip}, the SHA-256 matches, and all 11 predictions are identical with
+  $\max|\Delta p| = 0$. This confirms the operator's MAP model-loading branch, which the local runs (model given as
+  a file path) also exercise.
+\end{itemize}
+This does not replace building the image. It does remove the app-side causes in slide~32's table (wrong
+paths, missing model, \code{--models} layout, pre/post-processing drift), so any difference in a real MAP run
+would come from the container environment.
+
+%=====================================================================================================
+\section{Issues found and lessons}
+\begin{table}[H]\centering\footnotesize
+\begin{tabularx}{\linewidth}{@{}p{0.27\linewidth} Y p{0.17\linewidth}@{}}\toprule
+Issue & Effect & Where fixed\\\midrule
+SDK does not pin Holoscan / CLI & Fresh installs get Holoscan 4.x and CLI 5.x & \code{requirements-pinned.txt}\\
+setuptools $\ge$ 81 & \code{import monai.deploy} fails (locally and in a MAP) & pins (env + both MAPs)\\
+CLI default \code{--cuda 13} & Base image and Holoscan CUDA mismatch & \code{--cuda 12}\\
+torch 2.6 vs Holoscan 3.11 \code{libcudart} & Holoscan import fails in a shared env & preload cudart 12.9\\
+Median default footprint on RGB & Medians mix colour channels & Lab~1 \code{median_per_channel}\\
+Sobel output range ($\le$0.35) & Final PNG nearly black (max 88) & Lab~1 IntensityClip\\
+Official loader reads first file only & Folder input silently partial, order-dependent & Lab~2 loader\\
+Official \code{_get_model} ignores \code{model_path} & Fallback path not configurable & Lab~2 inference op\\
+\textbf{LoadImage vs PIL transpose} & \textbf{Accuracy 99.76\% $\to$ 76.81\%} & Lab~2 \code{preprocess} + test\\
+First TorchScript call includes JIT & First latency 2.7\,s instead of $\approx$20\,ms & warm-up in \code{__init__}\\
+Softmax overconfident on OOD & Brain MR $\to$ AbdomenCT at 0.98, not flagged & documented; needs input checks\\
+\bottomrule\end{tabularx}
+\end{table}
+The model was never the hard part of this assignment. The work went into the \emph{contracts around} it: pinned
+versions, explicit operator ports, pre-processing that matches training exactly, a machine-readable versioned
+output, tests at the operator, application and deployment levels, and a reproducible package. A MAP that
+builds and runs is still not a clinical deployment (slide~33). Clinical use would also need de-identification,
+access control, clinical validation, monitoring and the human review that \code{review_required} only starts to
+support.
+
+\vspace{2mm}\textbf{Reproduction.} \code{pip install -r requirements-pinned.txt}; commands in \code{README.md}.
+Git history: \code{lab1-baseline} $\rightarrow$ Lab~1 modification $\rightarrow$ Lab~2 baseline $\rightarrow$
+Lab~2 refactor $\rightarrow$ Lab~3 $\rightarrow$ report.
+\end{document}

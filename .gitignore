@@ -6,3 +6,10 @@ __pycache__/
 data/MedNIST/
 *.tar.gz
 build/
+# LaTeX build files
+report/*.aux
+report/*.log
+report/*.out
+report/*.toc
+report/*.fls
+report/*.fdb_latexmk
